@@ -3,22 +3,49 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "main": "electron/main.cjs",
+  "description": "开口练 · 大学英语口语陪练",
+  "author": "uni-speak",
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
     "dev": "vite",
     "dev:api": "node server/index.mjs",
+    "dev:app": "npm run build:static && electron .",
     "build": "vite build",
     "build:static": "vite build --mode static",
     "start": "node server/index.mjs",
-    "preview": "vite preview --port 5179"
+    "preview": "vite preview --port 5179",
+    "dist:win": "npm run build:static && electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "app.unispeak.practice",
+    "productName": "UniSpeak",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "docs/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "UniSpeak-${version}-portable.exe"
+    }
   },
   "dependencies": {
     "@material/web": "^2.5.0",
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "material-symbols": "^0.50.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"

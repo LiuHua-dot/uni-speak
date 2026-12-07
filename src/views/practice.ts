@@ -1,4 +1,6 @@
 import { diffRepeat, reviewReply, starsFor } from '../lib/analyze';
+import { aiReady } from '../lib/ai';
+import { aiTurn } from '../lib/agent';
 import { putSession, uid, type SessionRecord, type TurnResult } from '../lib/db';
 import { countUp, popIn, slideIn } from '../lib/motion';
 import { navigate } from '../lib/router';
@@ -60,6 +62,8 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
   let mode: Mode = scenario.turns[0].task;
   const isExam = scenario.exam === true;
   let outcomes: TurnOutcome[] = [];
+  const dialogue: { en: string; zh?: string }[] = [];
+  const history: { npc: string; user: string }[] = [];
   const startedAt = Date.now();
 
   let meter: LevelMeter | null = null;
@@ -144,7 +148,7 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
     const turn = scenario.turns[index];
     const btn = $('[data-act="play"]');
     btn?.classList.add('playing');
-    await speak(turn.npcEn, rate ?? prefs.rate);
+    await speak((dialogue[index] ?? { en: turn.npcEn }).en, rate ?? prefs.rate);
     btn?.classList.remove('playing');
   };
 
@@ -175,8 +179,9 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
       slideIn(scene, 'forward');
     }
 
-    ($('#line-en') as HTMLElement).textContent = turn.npcEn;
-    ($('#line-zh') as HTMLElement).textContent = turn.npcZh;
+    const line = dialogue[index] ?? { en: turn.npcEn, zh: turn.npcZh };
+    ($('#line-en') as HTMLElement).textContent = line.en;
+    ($('#line-zh') as HTMLElement).textContent = line.zh ?? turn.npcZh;
     showZh(prefs.showZh);
     ($('#counter') as HTMLElement).textContent = `${index + 1} / ${total}`;
     const progress = $('#progress') as any;
@@ -328,11 +333,22 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
     const captured = listener;
     window.setTimeout(() => {
       const text = captured?.final() ?? '';
-      evaluate(text);
+      void evaluate(text);
     }, 420);
   };
 
-  const evaluate = (transcript: string) => {
+  const showThinking = () => {
+    const area = $('#record-area');
+    if (area) area.hidden = true;
+    const result = $('#result') as HTMLElement;
+    result.hidden = false;
+    result.innerHTML = `<div class="exam-step">
+      <p class="t-body-medium muted">AI 正在看你这句…</p>
+      <div style="margin-top:14px"><md-linear-progress indeterminate></md-linear-progress></div>
+    </div>`;
+  };
+
+  const evaluate = async (transcript: string) => {
     const turn = scenario.turns[index];
     if (!transcript.trim()) {
       phase = 'ask';
@@ -347,8 +363,52 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
       return;
     }
 
-    const outcome =
-      mode === 'repeat' ? buildRepeatOutcome(turn, transcript) : buildReplyOutcome(turn, transcript);
+    const line = dialogue[index] ?? { en: turn.npcEn, zh: turn.npcZh };
+
+    // 复述：拿对方刚才那句做逐词对齐
+    if (mode === 'repeat') {
+      const outcome = buildRepeatOutcome({ ...turn, npcEn: line.en, targetEn: line.en }, transcript);
+      outcomes = outcomes.filter((o) => o.turn.id !== turn.id);
+      outcomes.push(outcome);
+      showResult(outcome);
+      return;
+    }
+
+    // 回答：有 AI 就让 AI 接话 + 点评
+    if (aiReady()) {
+      showThinking();
+      try {
+        const ai = await aiTurn(scenario, history, line.en, transcript);
+        const outcome: TurnOutcome = {
+          turn: {
+            ...turn,
+            npcEn: line.en,
+            modelEn: ai.better || turn.modelEn,
+            modelZh: '',
+            tipZh: ai.tip || turn.tipZh,
+          },
+          mode: 'reply',
+          transcript,
+          score: ai.score,
+          note: ai.summary || '说得下去，但还能更自然。',
+          missed: [],
+          chips: [],
+          issues: ai.fixes.map((f) => ({ ...f, label: 'AI 建议' })),
+          keywordsHit: [],
+          tip: ai.tip || turn.tipZh,
+        };
+        outcomes = outcomes.filter((o) => o.turn.id !== turn.id);
+        outcomes.push(outcome);
+        history.push({ npc: line.en, user: transcript });
+        if (ai.reply) dialogue[index + 1] = { en: ai.reply, zh: ai.replyZh };
+        showResult(outcome);
+        return;
+      } catch (error) {
+        toast((error as Error).message || 'AI 没接上，这次先用本地评分');
+      }
+    }
+
+    const outcome = buildReplyOutcome(turn, transcript);
     outcomes = outcomes.filter((o) => o.turn.id !== turn.id);
     outcomes.push(outcome);
     showResult(outcome);
@@ -399,11 +459,7 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
         toast('先写一句');
         return;
       }
-      const outcome =
-        mode === 'repeat' ? buildRepeatOutcome(turn, value) : buildReplyOutcome(turn, value);
-      outcomes = outcomes.filter((o) => o.turn.id !== turn.id);
-      outcomes.push(outcome);
-      showResult(outcome);
+      void evaluate(value);
     };
     $('[data-act="manual-go"]')?.addEventListener('click', go);
   };

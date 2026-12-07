@@ -1,3 +1,4 @@
+import { PROVIDERS, loadAiConfig, saveAiConfig, testConnection } from '../lib/ai';
 import { clearAllData, downloadExport, importBackup, listSessions } from '../lib/db';
 import { IS_STATIC } from '../lib/mode';
 import { popIn } from '../lib/motion';
@@ -17,6 +18,7 @@ export async function renderMe(host: HTMLElement): Promise<void> {
   if (!user) return;
   const prefs = state.prefs;
   const sessions = await listSessions();
+  const ai = loadAiConfig();
 
   const rate = prefs?.rate ?? 0.95;
   const autoPlay = prefs?.autoPlay ?? true;
@@ -65,6 +67,44 @@ export async function renderMe(host: HTMLElement): Promise<void> {
           <div class="setting-copy"><b class="t-body-large">显示中文</b><small class="muted t-body-small">默认显示句子的中文</small></div>
           <md-switch id="sw-zh" ${showZh ? 'selected' : ''} aria-label="显示中文"></md-switch>
         </div>
+      </section>
+
+      <h2 class="section-label t-title-small">AI 对话</h2>
+      <section class="setting-card">
+        ${
+          ai
+            ? `<div class="setting-row">
+                <div class="setting-copy"><b class="t-body-large">已连接 · ${esc(ai.model)}</b><small class="muted t-body-small">${esc(ai.baseUrl)}</small></div>
+                ${icon('check_circle', 22)}
+              </div>
+              <md-divider></md-divider>
+              <button class="setting-row as-button" type="button" data-act="ai-edit">
+                <div class="setting-copy"><b class="t-body-large">修改配置</b><small class="muted t-body-small">换模型或换 Key</small></div>
+                ${icon('tune', 22)}
+              </button>
+              <md-divider></md-divider>
+              <button class="setting-row as-button danger" type="button" data-act="ai-off">
+                <div class="setting-copy"><b class="t-body-large">断开 AI</b><small class="muted t-body-small">回到本地评分</small></div>
+                ${icon('link_off', 22)}
+              </button>`
+            : `<div class="setting-row">
+                <div class="setting-copy"><b class="t-body-large">接入大模型，真实对话</b><small class="muted t-body-small">填一个 OpenAI 兼容的 Key，陪练会真的接你的话并纠错</small></div>
+              </div>
+              <md-divider></md-divider>
+              <div class="ai-form">
+                <div class="rate-chips" id="ai-providers">
+                  ${PROVIDERS.map(
+                    (p) =>
+                      `<md-filter-chip label="${esc(p.name)}" data-provider="${p.id}"></md-filter-chip>`,
+                  ).join('')}
+                </div>
+                <md-outlined-text-field id="ai-base" label="接口地址" value="https://api.deepseek.com/v1"></md-outlined-text-field>
+                <md-outlined-text-field id="ai-model" label="模型" value="deepseek-chat"></md-outlined-text-field>
+                <md-outlined-text-field id="ai-key" label="API Key" type="password"></md-outlined-text-field>
+                <md-filled-button data-act="ai-save" id="ai-save">保存并测试</md-filled-button>
+                <p class="t-body-small muted">Key 只存在这台设备的浏览器里，请求直接从本机发往服务商。没配置也能用，只是退回本地规则评分。</p>
+              </div>`
+        }
       </section>
 
       <h2 class="section-label t-title-small">数据</h2>
@@ -176,5 +216,64 @@ export async function renderMe(host: HTMLElement): Promise<void> {
     }
     await signOut();
     window.dispatchEvent(new CustomEvent('app:signedout'));
+  });
+  /* ---------- AI 配置 ---------- */
+  const pickProvider = (id: string) => {
+    const p = PROVIDERS.find((x) => x.id === id);
+    if (!p) return;
+    const base = host.querySelector('#ai-base') as any;
+    const model = host.querySelector('#ai-model') as any;
+    if (base) base.value = p.baseUrl;
+    if (model) model.value = p.model;
+  };
+
+  host.querySelectorAll<HTMLElement>('md-filter-chip[data-provider]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      host.querySelectorAll<HTMLElement>('md-filter-chip[data-provider]').forEach((c) => {
+        (c as any).selected = c === chip;
+      });
+      pickProvider(chip.dataset.provider ?? '');
+    });
+  });
+
+  host.querySelector('[data-act="ai-edit"]')?.addEventListener('click', () => {
+    const current = loadAiConfig();
+    saveAiConfig(null);
+    void renderMe(host).then(() => {
+      const base = host.querySelector('#ai-base') as any;
+      const model = host.querySelector('#ai-model') as any;
+      const key = host.querySelector('#ai-key') as any;
+      if (base && current) base.value = current.baseUrl;
+      if (model && current) model.value = current.model;
+      if (key && current) key.value = current.apiKey;
+    });
+  });
+
+  host.querySelector('[data-act="ai-off"]')?.addEventListener('click', () => {
+    saveAiConfig(null);
+    toast('已断开 AI');
+    void renderMe(host);
+  });
+
+  host.querySelector('[data-act="ai-save"]')?.addEventListener('click', async () => {
+    const baseUrl = String((host.querySelector('#ai-base') as any)?.value ?? '').trim();
+    const model = String((host.querySelector('#ai-model') as any)?.value ?? '').trim();
+    const apiKey = String((host.querySelector('#ai-key') as any)?.value ?? '').trim();
+    if (!baseUrl || !model || !apiKey) {
+      toast('接口地址、模型、Key 都要填');
+      return;
+    }
+    const btn = host.querySelector('#ai-save') as any;
+    if (btn) btn.disabled = true;
+    saveAiConfig({ baseUrl, model, apiKey });
+    try {
+      const reply = await testConnection();
+      toast(`连通了：${reply.slice(0, 16)}`);
+      void renderMe(host);
+    } catch (error) {
+      saveAiConfig(null);
+      toast((error as Error).message || '连不上，检查地址和 Key');
+      if (btn) btn.disabled = false;
+    }
   });
 }
