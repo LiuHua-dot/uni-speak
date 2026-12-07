@@ -4,3 +4,4 @@ data/
 .font-src/
 *.log
 .DS_Store
+preview/
