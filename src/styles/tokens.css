@@ -1,0 +1,186 @@
+/* ============================================================
+   Design tokens — Material 3 (Green, expressive)
+   All visible colour must come from --md-sys-color-* roles.
+   ============================================================ */
+
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/roboto-300.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/roboto-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/roboto-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/roboto-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  src: url('/fonts/symbols-rounded.woff2') format('woff2');
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* ---------- shape ---------- */
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 999px;
+  --app-shape-card: 20px;
+  --app-shape-card-lg: 24px;
+
+  /* ---------- motion (MotionScheme.expressive) ---------- */
+  --md-sys-motion-easing-spring: linear(
+    0, 0.0245, 0.0885, 0.179, 0.2853, 0.3983, 0.5112, 0.6187, 0.717, 0.804,
+    0.8783, 0.9397, 0.9886, 1.0257, 1.0524, 1.0699, 1.0798, 1.0834, 1.0823,
+    1.0776, 1.0704, 1.0617, 1.0524, 1.0429, 1.0338, 1.0254, 1.0179, 1.0114,
+    1.0061, 1.0018, 0.9985, 0.996, 0.9944, 0.9935, 0.9931, 0.9931, 0.9934,
+    0.994, 0.9947, 0.9954, 1
+  );
+  --md-sys-motion-easing-spring-fast: linear(
+    0, 0.0256, 0.091, 0.1813, 0.2849, 0.3929, 0.4988, 0.598, 0.6877, 0.7663,
+    0.8333, 0.8888, 0.9335, 0.9683, 0.9945, 1.0133, 1.026, 1.0337, 1.0375,
+    1.0384, 1.0372, 1.0345, 1.0309, 1.0269, 1.0227, 1.0187, 1.0149, 1.0116,
+    1.0086, 1.0061, 1.004, 1.0023, 1.0011, 1.0001, 0.9994, 0.999, 0.9987,
+    0.9985, 0.9985, 0.9986, 1
+  );
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short2: 120ms;
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-duration-long2: 480ms;
+  --app-spring-duration: 620ms;
+
+  /* ---------- typography ---------- */
+  --md-ref-typeface-brand: 'Roboto', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --md-ref-typeface-plain: 'Roboto', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+
+  --ts-display-large: 400 56px/64px var(--md-ref-typeface-brand);
+  --ts-display-medium: 400 44px/52px var(--md-ref-typeface-brand);
+  --ts-display-small: 400 36px/44px var(--md-ref-typeface-brand);
+  --ts-headline-large: 400 31px/40px var(--md-ref-typeface-brand);
+  --ts-headline-medium: 400 27px/36px var(--md-ref-typeface-brand);
+  --ts-headline-small: 400 23px/32px var(--md-ref-typeface-brand);
+  --ts-title-large: 400 21px/28px var(--md-ref-typeface-brand);
+  --ts-title-medium: 500 16px/24px var(--md-ref-typeface-plain);
+  --ts-title-small: 500 14px/20px var(--md-ref-typeface-plain);
+  --ts-body-large: 400 16px/24px var(--md-ref-typeface-plain);
+  --ts-body-medium: 400 14px/20px var(--md-ref-typeface-plain);
+  --ts-body-small: 400 12px/16px var(--md-ref-typeface-plain);
+  --ts-label-large: 500 14px/20px var(--md-ref-typeface-plain);
+  --ts-label-medium: 500 12px/16px var(--md-ref-typeface-plain);
+  --ts-label-small: 500 11px/16px var(--md-ref-typeface-plain);
+
+  /* ---------- light colour scheme ---------- */
+  --md-sys-color-primary: #2e6a45;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #b0f1c2;
+  --md-sys-color-on-primary-container: #00210f;
+
+  --md-sys-color-secondary: #516356;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #d3e8d8;
+  --md-sys-color-on-secondary-container: #102016;
+
+  --md-sys-color-tertiary: #2a6272;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #c2e8ff;
+  --md-sys-color-on-tertiary-container: #001e2c;
+
+  --md-sys-color-surface: #f6fbf4;
+  --md-sys-color-on-surface: #181d18;
+  --md-sys-color-surface-variant: #dee4dc;
+  --md-sys-color-on-surface-variant: #414941;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f0f5ee;
+  --md-sys-color-surface-container: #eaf0e8;
+  --md-sys-color-surface-container-high: #e4eae2;
+  --md-sys-color-surface-container-highest: #dee4dc;
+  --md-sys-color-surface-dim: #dee4dc;
+  --md-sys-color-surface-bright: #f6fbf4;
+  --md-sys-color-inverse-surface: #2d322d;
+  --md-sys-color-inverse-on-surface: #eef2eb;
+  --md-sys-color-inverse-primary: #95d5a7;
+  --md-sys-color-surface-tint: #2e6a45;
+
+  --md-sys-color-outline: #707972;
+  --md-sys-color-outline-variant: #bfc9c0;
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+
+  /* extra semantic helpers, still role-derived */
+  --app-ok: var(--md-sys-color-primary);
+  --app-ok-container: var(--md-sys-color-primary-container);
+  --app-warn: var(--md-sys-color-tertiary);
+  --app-warn-container: var(--md-sys-color-tertiary-container);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-sys-color-primary: #96d5a9;
+    --md-sys-color-on-primary: #00391c;
+    --md-sys-color-primary-container: #12512e;
+    --md-sys-color-on-primary-container: #b1f1c5;
+
+    --md-sys-color-secondary: #b7cbbd;
+    --md-sys-color-on-secondary: #223428;
+    --md-sys-color-secondary-container: #3a4b3f;
+    --md-sys-color-on-secondary-container: #d3e8d8;
+
+    --md-sys-color-tertiary: #8cd2e0;
+    --md-sys-color-on-tertiary: #00363f;
+    --md-sys-color-tertiary-container: #1e4d54;
+    --md-sys-color-on-tertiary-container: #bbebf2;
+
+    --md-sys-color-surface: #101411;
+    --md-sys-color-on-surface: #dee4e0;
+    --md-sys-color-surface-variant: #313633;
+    --md-sys-color-on-surface-variant: #bdcac0;
+    --md-sys-color-surface-container-lowest: #0b0f0c;
+    --md-sys-color-surface-container-low: #181c1a;
+    --md-sys-color-surface-container: #1c211e;
+    --md-sys-color-surface-container-high: #272b28;
+    --md-sys-color-surface-container-highest: #313633;
+    --md-sys-color-surface-dim: #101411;
+    --md-sys-color-surface-bright: #313633;
+    --md-sys-color-inverse-surface: #dee4e0;
+    --md-sys-color-inverse-on-surface: #2d312e;
+    --md-sys-color-inverse-primary: #2e6a45;
+    --md-sys-color-surface-tint: #96d5a9;
+
+    --md-sys-color-outline: #87948b;
+    --md-sys-color-outline-variant: #3e4941;
+    --md-sys-color-error: #f2b8b5;
+    --md-sys-color-on-error: #601410;
+    --md-sys-color-error-container: #8c1d18;
+    --md-sys-color-on-error-container: #f9dedc;
+  }
+}

@@ -1,0 +1,8 @@
+node_modules
+src
+tools
+preview
+.font-src
+data
+*.log
+.git

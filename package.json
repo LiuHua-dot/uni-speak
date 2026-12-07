@@ -1,0 +1,25 @@
+{
+  "name": "uni-speak",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:api": "node server/index.mjs",
+    "build": "vite build",
+    "start": "node server/index.mjs",
+    "preview": "vite preview --port 5179"
+  },
+  "dependencies": {
+    "@material/web": "^2.5.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "material-symbols": "^0.50.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

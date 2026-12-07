@@ -1,0 +1,16 @@
+# Render 蓝图：一个 Web 服务 + 一块持久磁盘
+# 用法：Render → New → Blueprint → 选这个仓库 → Apply
+services:
+  - type: web
+    name: uni-speak
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /opt/render/project/data
