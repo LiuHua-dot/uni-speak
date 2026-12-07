@@ -1,4 +1,5 @@
 import { isValidEmail, login, passwordProblem, register } from '../lib/auth';
+import { IS_STATIC } from '../lib/mode';
 import { popIn } from '../lib/motion';
 import { navigate } from '../lib/router';
 import { bootstrap, setUser } from '../lib/store';
@@ -17,7 +18,9 @@ export function renderAuth(host: HTMLElement): void {
           <div class="auth-head">
             <img class="auth-mascot" src="./img/avatar.jpg" alt="" />
             <h1 class="t-headline-small">开口练</h1>
-            <p class="t-body-medium muted">大学英语口语陪练 · 记录跟着账号走</p>
+            <p class="t-body-medium muted">
+              ${IS_STATIC ? '大学英语口语陪练 · 记录存在本机' : '大学英语口语陪练 · 记录跟着账号走'}
+            </p>
           </div>
 
           <form class="auth-form" novalidate>
@@ -44,7 +47,11 @@ export function renderAuth(host: HTMLElement): void {
           </p>
 
           <p class="auth-note t-body-small muted">
-            登录后练习记录自动保存在服务器。换电脑、换手机登录同一个邮箱，进度都在。
+            ${
+              IS_STATIC
+                ? '账号和记录只存在这台浏览器。清除浏览器数据会一起丢失，换设备请用导出备份。'
+                : '登录后练习记录自动保存在服务器。换电脑、换手机登录同一个邮箱，进度都在。'
+            }
           </p>
         </div>
       </div>`;

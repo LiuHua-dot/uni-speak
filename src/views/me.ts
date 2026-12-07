@@ -1,4 +1,5 @@
-import { clearAllData, exportUrl, listSessions } from '../lib/db';
+import { clearAllData, downloadExport, listSessions } from '../lib/db';
+import { IS_STATIC } from '../lib/mode';
 import { popIn } from '../lib/motion';
 import { navigate } from '../lib/router';
 import { avgScore, fmtMinutes, msThisWeek, streakDays, totalTurns } from '../lib/stats';
@@ -84,7 +85,7 @@ export async function renderMe(host: HTMLElement): Promise<void> {
       </div>
 
       <p class="me-note t-body-small muted">
-        记录保存在服务器上，跟账号走。换电脑、换手机登录同一个邮箱，进度都在。
+        
       </p>
     </div>`;
 
@@ -113,12 +114,7 @@ export async function renderMe(host: HTMLElement): Promise<void> {
       toast('还没有记录可以导出');
       return;
     }
-    const a = document.createElement('a');
-    a.href = exportUrl();
-    a.download = `uni-speak-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    void downloadExport();
   });
 
   host.querySelector('[data-act="wipe"]')?.addEventListener('click', async () => {
