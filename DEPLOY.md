@@ -70,7 +70,7 @@ https://uni-speak-xxxx.onrender.com
 
 ### 1. 免费实例会「睡着」
 
-15 分钟没人访问，Render 会把它暂停。下一个人打开要等 **30～50 秒**才醒。
+15 分钟没人访问，Render 会把它暂停。下一个人打开要等 **30～50 秒**才醒。（免费版**不会过期**，只是休眠。）
 
 **比赛演示前 2 分钟先自己打开一次**，把它叫醒，评委点开就是秒开。
 
@@ -81,8 +81,8 @@ https://uni-speak-xxxx.onrender.com
 比赛当天够用（只要不重新部署）。要长期保留，两个办法：
 
 - **给实例加一块磁盘**（Render 付费实例才支持，最便宜约 $7/月）：
-  Dashboard → 该服务 → Disks → Add Disk → Mount Path 填 `/opt/render/project/data`，然后重新部署。
-  注意：`render.yaml` 里已经写了 `DATA_DIR=/opt/render/project/data`，加磁盘时路径要一致。
+  Dashboard → 该服务 → Disks → Add Disk → Mount Path 填 `/opt/render/project/src/data`，然后重新部署。
+  注意：`render.yaml` 里已经写了 `DATA_DIR=/opt/render/project/src/data`，加磁盘时路径必须一致。
 - 或者换 Postgres（Render / Neon / Supabase 都有免费额度）。要的话告诉我，我改代码。
 
 ### 3. 国内访问速度

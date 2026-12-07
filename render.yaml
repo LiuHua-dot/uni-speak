@@ -1,5 +1,5 @@
-# Render 蓝图：一个 Web 服务 + 一块持久磁盘
-# 用法：Render → New → Blueprint → 选这个仓库 → Apply
+# Render 蓝图：一个 Web 服务（免费版，不会过期，但 15 分钟没人访问会休眠）
+# 用法：Render → New + → Blueprint → 选这个仓库 → Apply
 services:
   - type: web
     name: uni-speak
@@ -13,4 +13,4 @@ services:
       - key: NODE_VERSION
         value: "24"
       - key: DATA_DIR
-        value: /opt/render/project/data
+        value: /opt/render/project/src/data
