@@ -33,6 +33,11 @@ npm run dev            # 前端热更新，:5178（/api 已代理到 8080）
 
 ## 部署到公网
 
+见 **[DEPLOY.md](DEPLOY.md)** —— 面向不熟悉部署的人写的，三步拿到一个 `https://xxx.onrender.com` 地址。
+
+简单说：把本目录传上 GitHub → 在 Render 点一次 Blueprint → 等 5 分钟。
+## 部署到公网（其他方式）
+
 **方式一：一台服务器 / VPS**
 
 ```bash
