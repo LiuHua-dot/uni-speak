@@ -27,27 +27,55 @@ function pickVoice(lang = 'en-US'): SpeechSynthesisVoice | null {
   return cachedVoice;
 }
 
-if (synth) {
-  synth.addEventListener?.('voiceschanged', () => {
-    cachedVoice = null;
+/** Chrome 的 voice 列表是异步填的，第一次调用经常是空的。 */
+function ensureVoices(timeout = 900): Promise<void> {
+  if (!synth) return Promise.resolve();
+  if ((synth.getVoices() ?? []).length > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    try {
+      synth.addEventListener('voiceschanged', done, { once: true });
+    } catch {
+      /* noop */
+    }
+    setTimeout(done, timeout);
   });
 }
 
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
-export function speak(text: string, rate = 0.95): Promise<void> {
-  return new Promise((resolve) => {
-    if (!synth) {
-      resolve();
-      return;
-    }
+export async function speak(text: string, rate = 0.95): Promise<void> {
+  if (!synth) return;
+
+  await ensureVoices();
+  cachedVoice = null;
+
+  // Chrome 的坑：cancel() 后同一帧立刻 speak()，这句会被吞掉。
+  if (synth.speaking || synth.pending) {
     synth.cancel();
+    await wait(90);
+  }
+  try {
+    synth.resume();
+  } catch {
+    /* noop */
+  }
+
+  await new Promise<void>((resolve) => {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'en-US';
     utter.rate = rate;
     utter.pitch = 1;
     const voice = pickVoice();
     if (voice) utter.voice = voice;
+
     let settled = false;
     const done = () => {
       if (settled) return;
@@ -62,8 +90,8 @@ export function speak(text: string, rate = 0.95): Promise<void> {
     } catch {
       done();
     }
-    // Safety net: some engines never fire onend.
-    setTimeout(done, Math.max(2500, text.length * 90));
+    // 有些引擎不触发 onend
+    setTimeout(done, Math.max(3000, text.length * 110));
   });
 }
 

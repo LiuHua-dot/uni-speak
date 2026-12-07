@@ -1,3 +1,6 @@
+import { EXAM_SCENARIO } from './exam';
+import { EXTRA_SCENARIOS } from './extra';
+
 export type Task = 'reply' | 'repeat';
 
 export interface Turn {
@@ -17,7 +20,7 @@ export interface Scenario {
   id: string;
   title: string;
   titleEn: string;
-  category: 'campus' | 'study' | 'career' | 'life' | 'social';
+  category: 'campus' | 'study' | 'career' | 'life' | 'social' | 'exam';
   level: 'A2' | 'B1' | 'B2' | 'C1';
   minutes: number;
   cover: 'mascot' | 'cat' | 'hero';
@@ -25,6 +28,8 @@ export interface Scenario {
   persona: string;
   goals: string[];
   turns: Turn[];
+  /** 模拟考试：练习时不显示参考表达和逐轮评分，最后统一出成绩单 */
+  exam?: boolean;
 }
 
 export const CATEGORY_LABEL: Record<Scenario['category'], string> = {
@@ -33,6 +38,7 @@ export const CATEGORY_LABEL: Record<Scenario['category'], string> = {
   career: '求职与实习',
   life: '生活办事',
   social: '社交场合',
+  exam: '模拟考试',
 };
 
 export const SCENARIOS: Scenario[] = [
@@ -684,4 +690,6 @@ export const SCENARIOS: Scenario[] = [
       },
     ],
   },
+  ...EXTRA_SCENARIOS,
+  EXAM_SCENARIO,
 ];

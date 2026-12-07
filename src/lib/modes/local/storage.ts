@@ -103,22 +103,49 @@ export async function listSessions(_userId?: string): Promise<SessionRecord[]> {
 export async function putSession(record: SessionRecord): Promise<void> {
   const userId = requireUser();
   const s = await store('sessions', 'readwrite');
+  const existing = await wrap(s.get(record.id) as IDBRequest<any>);
   await wrap(s.put({ ...record, userId }));
+  if (existing && existing.userId === userId) return; // 导入同一条时不重复计数
 
   const p = await store('progress', 'readwrite');
   const key = `${userId}:${record.scenarioId}`;
-  const existing = await wrap(p.get(key) as IDBRequest<any>);
+  const prev = await wrap(p.get(key) as IDBRequest<any>);
   await wrap(
     p.put({
       id: key,
       userId,
       scenarioId: record.scenarioId,
-      bestStars: Math.max(existing?.bestStars ?? 0, record.stars),
-      bestScore: Math.max(existing?.bestScore ?? 0, record.score),
-      tries: (existing?.tries ?? 0) + 1,
+      bestStars: Math.max(prev?.bestStars ?? 0, record.stars),
+      bestScore: Math.max(prev?.bestScore ?? 0, record.score),
+      tries: (prev?.tries ?? 0) + 1,
       lastAt: record.endedAt,
     }),
   );
+}
+
+export async function importBackup(payload: unknown): Promise<number> {
+  const data = payload as { sessions?: unknown };
+  const rows = Array.isArray(data?.sessions) ? data.sessions : Array.isArray(payload) ? payload : [];
+  let count = 0;
+  for (const raw of rows) {
+    const row = raw as Partial<SessionRecord>;
+    if (!row || typeof row !== 'object') continue;
+    if (!row.id || !row.scenarioTitle || !Array.isArray(row.turns)) continue;
+    await putSession({
+      id: String(row.id),
+      scenarioId: String(row.scenarioId ?? ''),
+      scenarioTitle: String(row.scenarioTitle),
+      level: String(row.level ?? ''),
+      startedAt: Number(row.startedAt ?? Date.now()),
+      endedAt: Number(row.endedAt ?? Date.now()),
+      durationMs: Number(row.durationMs ?? 0),
+      turns: row.turns as SessionRecord['turns'],
+      score: Number(row.score ?? 0),
+      stars: Number(row.stars ?? 0),
+    });
+    count += 1;
+  }
+  return count;
 }
 
 export async function deleteSession(id: string): Promise<void> {

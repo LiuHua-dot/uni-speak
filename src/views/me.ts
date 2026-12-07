@@ -1,4 +1,4 @@
-import { clearAllData, downloadExport, listSessions } from '../lib/db';
+import { clearAllData, downloadExport, importBackup, listSessions } from '../lib/db';
 import { IS_STATIC } from '../lib/mode';
 import { popIn } from '../lib/motion';
 import { navigate } from '../lib/router';
@@ -74,6 +74,11 @@ export async function renderMe(host: HTMLElement): Promise<void> {
           ${icon('download', 22)}
         </button>
         <md-divider></md-divider>
+        <button class="setting-row as-button" type="button" data-act="import">
+          <div class="setting-copy"><b class="t-body-large">导入备份</b><small class="muted t-body-small">把之前导出的 JSON 合并回来</small></div>
+          ${icon('upload', 22)}
+        </button>
+        <md-divider></md-divider>
         <button class="setting-row as-button danger" type="button" data-act="wipe">
           <div class="setting-copy"><b class="t-body-large">清空练习数据</b><small class="muted t-body-small">账号保留，删除全部记录与进度</small></div>
           ${icon('delete', 22)}
@@ -84,9 +89,12 @@ export async function renderMe(host: HTMLElement): Promise<void> {
         <md-outlined-button data-act="signout">${icon('logout', 18)}退出登录</md-outlined-button>
       </div>
 
-      <p class="me-note t-body-small muted">
-        
-      </p>
+      <p class="me-note t-body-small muted">${
+        IS_STATIC
+          ? '账号和记录只存在这台浏览器。换设备请用「导出备份」再导入。'
+          : '记录保存在服务器上，跟账号走。换电脑、换手机登录同一个邮箱，进度都在。'
+      }</p>
+      <input type="file" id="import-file" accept="application/json,.json" hidden />
     </div>`;
 
   popIn(host.querySelector('.me') as HTMLElement);
@@ -107,6 +115,24 @@ export async function renderMe(host: HTMLElement): Promise<void> {
 
   host.querySelector('#sw-zh')?.addEventListener('change', async (event) => {
     await patchPrefs({ showZh: (event.target as any).selected as boolean });
+  });
+
+  host.querySelector('[data-act="import"]')?.addEventListener('click', () => {
+    host.querySelector<HTMLInputElement>('#import-file')?.click();
+  });
+
+  host.querySelector<HTMLInputElement>('#import-file')?.addEventListener('change', async (event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const count = await importBackup(JSON.parse(text));
+      toast(count ? `导入了 ${count} 条记录` : '这个文件里没有记录');
+      if (count) navigate('/records', true);
+    } catch {
+      toast('文件读不出来，确认是导出的 JSON');
+    }
+    (event.target as HTMLInputElement).value = '';
   });
 
   host.querySelector('[data-act="export"]')?.addEventListener('click', () => {
@@ -137,10 +163,17 @@ export async function renderMe(host: HTMLElement): Promise<void> {
   host.querySelector('[data-act="signout"]')?.addEventListener('click', async () => {
     const ok = await confirmDialog({
       headline: '退出登录？',
-      body: '记录还在服务器上，下次登录同一个邮箱就能接着用。',
+      body: IS_STATIC
+        ? `退出前会自动把 ${sessions.length} 条记录导出成一个 JSON 文件，下次登录可以再导入。`
+        : '记录还在服务器上，下次登录同一个邮箱就能接着用。',
       confirmLabel: '退出',
     });
     if (!ok) return;
+    if (sessions.length) {
+      await downloadExport();
+      toast(`已导出 ${sessions.length} 条记录`);
+      await new Promise((r) => setTimeout(r, 600));
+    }
     await signOut();
     window.dispatchEvent(new CustomEvent('app:signedout'));
   });

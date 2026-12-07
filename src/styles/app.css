@@ -45,6 +45,35 @@
   color: var(--md-sys-color-primary);
 }
 
+/* 慢速播放：用文字标签，避免和播放键长得一样 */
+.rate-btn {
+  flex: none;
+  min-width: 54px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--ts-label-large);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
+    border-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard),
+    color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+.rate-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.rate-btn.playing {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
 .avatar-btn {
   border: 0;
   background: none;
@@ -1086,4 +1115,73 @@ body.focus-mode .main {
 md-filled-button.danger {
   --md-filled-button-container-color: var(--md-sys-color-error);
   --md-filled-button-label-text-color: var(--md-sys-color-on-error);
+}
+
+/* ---------- 考试模式 ---------- */
+.exam-report {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 8px 4px 40px;
+  text-align: left;
+}
+
+.exam-total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 10px 0 22px;
+}
+
+.exam-total b {
+  font: var(--ts-display-small);
+  color: var(--md-sys-color-primary);
+  line-height: 1;
+}
+
+.exam-total span {
+  font: var(--ts-body-medium);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.exam-dims {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.exam-dim {
+  display: grid;
+  grid-template-columns: 88px 1fr 36px;
+  align-items: center;
+  gap: 12px;
+}
+
+.exam-dim > span {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.exam-dim > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-high);
+  overflow: hidden;
+}
+
+.exam-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width var(--md-sys-motion-duration-long2) var(--md-sys-motion-easing-spring);
+}
+
+.exam-step {
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 28px 8px 16px;
 }

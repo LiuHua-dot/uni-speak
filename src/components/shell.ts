@@ -25,17 +25,16 @@ export function mountShell(root: HTMLElement, onNavigate: (path: string) => void
   root.innerHTML = `
     <div class="shell">
       <aside class="rail">
-        <div class="rail-brand">
+        <button class="rail-brand" type="button" data-nav="/home" aria-label="回到首页">
           <img src="./img/avatar.jpg" alt="" />
-          <div><b>开口练</b><small>大学英语口语</small></div>
-        </div>
+          <span class="rail-brand-text"><b>开口练</b><small>大学英语口语</small></span>
+        </button>
         <nav class="rail-nav">${NAV.map(railItem).join('')}</nav>
         <div class="rail-foot">
           <div class="rail-user">
             <img class="avatar" src="./img/avatar.jpg" alt="" />
-            <div class="who"><b>${user?.name ?? ''}</b><small>${user?.email ?? ''}</small></div>
+            <span class="who"><b>${user?.name ?? ''}</b><small>${user?.email ?? ''}</small></span>
           </div>
-          <button class="rail-item" type="button" data-nav="/me">${icon('settings', 22)}<span>设置</span></button>
         </div>
       </aside>
       <main class="main"><div class="host" id="view-host"></div></main>
@@ -43,14 +42,7 @@ export function mountShell(root: HTMLElement, onNavigate: (path: string) => void
     <nav class="navbar" aria-label="主导航">${NAV.map(tabItem).join('')}</nav>`;
 
   root.querySelectorAll<HTMLElement>('[data-nav]').forEach((node) => {
-    node.addEventListener('click', () => {
-      const path = node.dataset.nav ?? '/home';
-      if (path === '/me' && node.closest('.rail-foot')) {
-        onNavigate('/me');
-        return;
-      }
-      onNavigate(path);
-    });
+    node.addEventListener('click', () => onNavigate(node.dataset.nav ?? '/home'));
   });
 
   return root.querySelector<HTMLElement>('#view-host')!;

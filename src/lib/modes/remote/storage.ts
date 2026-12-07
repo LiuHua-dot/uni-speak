@@ -47,3 +47,33 @@ export async function downloadExport(name?: string): Promise<void> {
 }
 
 export { makeId };
+
+export async function importBackup(payload: unknown): Promise<number> {
+  const data = payload as { sessions?: unknown };
+  const rows = Array.isArray(data?.sessions) ? data.sessions : Array.isArray(payload) ? payload : [];
+  let count = 0;
+  for (const raw of rows) {
+    const row = raw as Partial<SessionRecord>;
+    if (!row || typeof row !== 'object') continue;
+    if (!row.id || !row.scenarioTitle || !Array.isArray(row.turns)) continue;
+    await request('/api/sessions', {
+      method: 'POST',
+      body: {
+        session: {
+          id: String(row.id),
+          scenarioId: String(row.scenarioId ?? ''),
+          scenarioTitle: String(row.scenarioTitle),
+          level: String(row.level ?? ''),
+          startedAt: Number(row.startedAt ?? Date.now()),
+          endedAt: Number(row.endedAt ?? Date.now()),
+          durationMs: Number(row.durationMs ?? 0),
+          turns: row.turns,
+          score: Number(row.score ?? 0),
+          stars: Number(row.stars ?? 0),
+        },
+      },
+    });
+    count += 1;
+  }
+  return count;
+}

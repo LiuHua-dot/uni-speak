@@ -58,6 +58,7 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
   let index = 0;
   let phase: Phase = 'ask' as Phase;
   let mode: Mode = scenario.turns[0].task;
+  const isExam = scenario.exam === true;
   let outcomes: TurnOutcome[] = [];
   const startedAt = Date.now();
 
@@ -88,7 +89,7 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
           </div>
           <div class="scene-actions">
             <button class="icon-round" type="button" data-act="play" aria-label="再听一遍">${icon('volume_up')}</button>
-            <button class="icon-round" type="button" data-act="slow" aria-label="慢速播放">${icon('slow_motion_video')}</button>
+            <button class="rate-btn" type="button" data-act="slow" aria-label="慢速播放">0.6×</button>
           </div>
         </div>
 
@@ -116,10 +117,20 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
   /* ---------- turn chrome ---------- */
   const setMode = () => {
     $$('md-filter-chip[data-mode]').forEach((chip) => {
-      (chip as any).selected = (chip as HTMLElement).dataset.mode === mode;
+      const el = chip as HTMLElement;
+      el.hidden = isExam;
+      (chip as any).selected = el.dataset.mode === mode;
     });
     const hint = $('#mode-hint');
-    if (hint) hint.textContent = mode === 'repeat' ? '复述这句，练发音和连读' : '用你自己的话说';
+    if (hint) {
+      hint.textContent = isExam
+        ? mode === 'repeat'
+          ? '按考试要求朗读这段短文'
+          : '按考试要求作答，全程不显示分数'
+        : mode === 'repeat'
+          ? '复述这句，练发音和连读'
+          : '用你自己的话说';
+    }
   };
 
   const showZh = (visible: boolean) => {
@@ -259,7 +270,33 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
           if (node) node.textContent = full;
         },
         onError: (code) => {
-          if (code === 'denied') toast('浏览器拦住了麦克风，允许后再试');
+          if (code === 'denied') {
+            toast('浏览器拦住了麦克风，允许后再试');
+            return;
+          }
+          // Google 的识别服务连不上（国内最常见），别再让人干等，直接给打字入口
+          if (code === 'network' || code === 'service-not-allowed' || code === 'audio-capture') {
+            listener?.abort?.();
+            listener = null;
+            meter?.stop();
+            meter = null;
+            phase = 'ask';
+            cancelAnimationFrame(raf);
+            window.clearInterval(timerId);
+            const area = $('#record-area');
+            area?.classList.remove('recording');
+            const mic = $('[data-el="mic"]');
+            if (mic) {
+              mic.innerHTML = icon('mic', 30);
+              mic.setAttribute('aria-label', '开始录音');
+            }
+            const hint = $('[data-el="hint"]');
+            if (hint) {
+              hint.textContent =
+                '连不上语音识别服务（国内网络访问不了 Google 的识别接口）。把你想说的话打出来就行，评分一样准。';
+            }
+            mountManualInput(scenario.turns[index]);
+          }
         },
       });
       listener.start('en-US');
@@ -300,9 +337,13 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
     if (!transcript.trim()) {
       phase = 'ask';
       const hint = $('[data-el="hint"]');
-      if (hint) hint.textContent = '没录到内容，再试一次';
-      if (!Listener.supported) mountManualInput(turn);
-      else toast('没有听清，再说一次');
+      if (hint) {
+        hint.textContent = Listener.supported
+          ? '没识别到语音。浏览器的语音识别要连 Google 服务器，国内网络常常用不了——直接把你想说的话打出来。'
+          : '没录到内容，再试一次';
+      }
+      // 不管浏览器"支不支持"，识别不出来就给打字入口，别让人卡在这
+      mountManualInput(turn);
       return;
     }
 
@@ -367,8 +408,87 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
     $('[data-act="manual-go"]')?.addEventListener('click', go);
   };
 
+  /* ---------- 考试模式：过程中只确认，最后统一出成绩单 ---------- */
+  const examStepMarkup = (outcome: TurnOutcome): string => `
+    <div class="exam-step">
+      <p class="t-label-small muted">第 ${index + 1} 部分 · 共 ${total} 部分</p>
+      <h2 class="t-title-large" style="margin:8px 0 6px">已录音</h2>
+      <p class="t-body-medium muted">${esc(outcome.note)}</p>
+      <p class="t-body-small muted" style="margin-top:6px">考试中不显示分数和参考表达，全部答完统一出成绩单。</p>
+      <div class="result-actions">
+        <md-filled-button data-act="next">${index === total - 1 ? '交卷看成绩' : '下一部分'}</md-filled-button>
+      </div>
+    </div>`;
+
+  const examReport = (record: SessionRecord): string => {
+    const reading = outcomes.find((o) => o.mode === 'repeat');
+    const readingScore = reading ? reading.score : record.score;
+
+    const issueCount = outcomes.reduce((n, o) => n + o.issues.length, 0);
+    const kwTotal = outcomes.reduce((n, o) => n + o.keywordsHit.length + o.missed.length, 0);
+    const kwHit = outcomes.reduce((n, o) => n + o.keywordsHit.length, 0);
+
+    const words = outcomes.reduce((n, o) => n + o.transcript.trim().split(/\s+/).filter(Boolean).length, 0);
+    const avgWords = outcomes.length ? words / outcomes.length : 0;
+    const avgScore = outcomes.length
+      ? outcomes.reduce((n, o) => n + o.score, 0) / outcomes.length
+      : 0;
+    const clamp = (v: number) => Math.round(Math.max(5, Math.min(100, v)));
+
+    // 四个维度都以真实得分打底，再看各自的指标，避免"什么都不干也满分"
+    const kwRate = kwTotal ? (kwHit / kwTotal) * 100 : avgScore;
+    const dims = [
+      { name: '朗读与发音', value: clamp(reading ? reading.score : avgScore) },
+      { name: '流利度', value: clamp(avgScore * 0.7 + Math.min(100, avgWords * 3) * 0.3) },
+      { name: '语法', value: clamp((100 - issueCount * 9) * 0.6 + avgScore * 0.4) },
+      { name: '词汇与内容', value: clamp(kwRate * 0.6 + avgScore * 0.4) },
+    ];
+    const total = Math.round(dims.reduce((n, d) => n + d.value, 0) / dims.length);
+    const band = total >= 85 ? 'A' : total >= 70 ? 'B' : total >= 55 ? 'C' : 'D';
+    const cet = Math.round((total / 100) * 15 * 10) / 10;
+
+    return `
+      <div class="exam-report">
+        <p class="t-label-medium muted">CET-SET4 模拟成绩单</p>
+        <div class="exam-total">
+          <b>${total}</b>
+          <span>满分 100 · 等级 <strong>${band}</strong> · 折算 ${cet} / 15</span>
+        </div>
+        <div class="exam-dims">
+          ${dims
+            .map(
+              (d) => `<div class="exam-dim">
+                <span class="t-label-small">${d.name}</span>
+                <div class="exam-bar"><i style="width:${d.value}%;background:${scoreTone(d.value)}"></i></div>
+                <b class="t-label-large">${d.value}</b>
+              </div>`,
+            )
+            .join('')}
+        </div>
+        <div class="done-turns">
+          ${outcomes
+            .map(
+              (o, i) => `<div class="done-turn">
+                <span class="t-label-medium">${i + 1}. ${o.mode === 'repeat' ? '朗读' : '作答'}</span>
+                <b style="color:${scoreTone(o.score)}">${o.score}</b>
+              </div>`,
+            )
+            .join('')}
+        </div>
+        <p class="t-body-small muted" style="margin-top:12px">
+          ${issueCount ? `共发现 ${issueCount} 处表达或用法问题，详情在「记录」里。` : '没有发现明显的用法问题。'}
+        </p>
+        <div class="done-actions">
+          <md-filled-button data-act="home">回到首页</md-filled-button>
+          <md-text-button data-act="restart">再考一次</md-text-button>
+        </div>
+      </div>`;
+  };
+
   /* ---------- result ---------- */
   const resultMarkup = (outcome: TurnOutcome): string => {
+    if (isExam) return examStepMarkup(outcome);
+
     const score = outcome.score;
     const circumference = 2 * Math.PI * 44;
     const dash = (score / 100) * circumference;
@@ -442,8 +562,7 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
     result.innerHTML = resultMarkup(outcome);
     popIn(result);
     const num = result.querySelector<HTMLElement>('.score-num');
-    if (num) countUp(num, outcome.score);
-    const top = result.getBoundingClientRect().top + window.scrollY - 16;
+    if (num) countUp(num, outcome.score);    const top = result.getBoundingClientRect().top + window.scrollY - 16;
     window.scrollTo({ top, behavior: 'smooth' });
   };
 
@@ -498,6 +617,14 @@ export async function renderPractice(host: HTMLElement, scenarioId: string): Pro
 
     const done = $('#done') as HTMLElement;
     done.hidden = false;
+
+    if (isExam) {
+      done.innerHTML = examReport(record);
+      popIn(done);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     done.innerHTML = `
       <img class="done-art" src="./img/cat.jpg" alt="" />
       <div class="done-stars">${starsMarkup(stars, 34)}</div>
