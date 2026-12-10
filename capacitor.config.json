@@ -1,0 +1,6 @@
+﻿{
+  "appId": "app.unispeak.practice",
+  "appName": "uni-speak",
+  "webDir": "docs",
+  "android": { "allowMixedContent": false }
+}

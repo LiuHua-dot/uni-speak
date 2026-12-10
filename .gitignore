@@ -6,3 +6,5 @@
 *.log
 .DS_Store
 /release/
+/android/
+capacitor.config.ts
