@@ -1,6 +1,6 @@
 /* 离线缓存：应用外壳 + 语音模型 + 运行时。
    模型一共 60 MB 左右，缓存后就不用再下载，断网也能识别。 */
-const CACHE = 'lingua-v1';
+const CACHE = 'lingua-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -32,13 +32,27 @@ self.addEventListener('fetch', (event) => {
   // 跨域请求（DeepSeek 接口）不碰，交给浏览器
   if (url.origin !== self.location.origin) return;
 
+  // 页面导航走「网络优先」：每次上线都能拿到新版本，离线才用缓存
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          return response;
+        })
+        .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html'))),
+    );
+    return;
+  }
+
+  // 带指纹的静态资源可以放心「缓存优先」
   event.respondWith(
     caches.match(request).then((hit) => {
       if (hit) return hit;
       return fetch(request)
         .then((response) => {
-          const isPage = request.mode === 'navigate';
-          if (response.ok && (isPage || CACHEABLE.test(url.pathname))) {
+          if (response.ok && CACHEABLE.test(url.pathname)) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
           }
