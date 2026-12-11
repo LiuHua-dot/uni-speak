@@ -1,0 +1,16 @@
+{
+  "name": "开口练 · 英语口语练习",
+  "short_name": "开口练",
+  "description": "对着麦克风说英语，AI 陪你对话、当场纠错、练完出复盘。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6FBF4",
+  "theme_color": "#2E6A45",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
